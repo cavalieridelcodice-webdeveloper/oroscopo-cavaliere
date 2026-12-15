@@ -19,6 +19,9 @@ const HoroscopeCard = ({ sign, data, onClose }) => {
           <h2 className="sign-title">{sign.name}</h2>
           <div className="rating-stars">{renderStars(data.rating)}</div>
           <p className="current-date">{data.date}</p>
+          {data.isStale && (
+            <p className="current-date">Aggiornamento di oggi in corso: intanto leggi l'ultimo oroscopo disponibile.</p>
+          )}
         </div>
         <button className="close-btn" onClick={onClose} aria-label="Chiudi">
           &times;
@@ -35,8 +38,15 @@ const HoroscopeCard = ({ sign, data, onClose }) => {
 
         {data.work && (
           <section className="horoscope-section">
-            <h3>💼 Lavoro</h3>
+            <h3>💼 Lavoro e soldi</h3>
             <p>{data.work}</p>
+          </section>
+        )}
+
+        {data.health && (
+          <section className="horoscope-section">
+            <h3>🌿 Salute e benessere</h3>
+            <p>{data.health}</p>
           </section>
         )}
 
@@ -53,12 +63,19 @@ const HoroscopeCard = ({ sign, data, onClose }) => {
       <div className="horoscope-footer">
         {data.tip && (
           <div className="tip-box">
-            {data.tip}
+            Consiglio del giorno: {data.tip}
+          </div>
+        )}
+        {data.avoid && (
+          <div className="tip-box">
+            Da evitare: {data.avoid}
           </div>
         )}
         {data.luckyNumber && (
           <div className="lucky-number">
             Numero fortunato: {data.luckyNumber}
+            {data.color && <> · Colore del giorno: {data.color}</>}
+            {data.luckyTime && <> · Ora fortunata: {data.luckyTime}</>}
           </div>
         )}
       </div>

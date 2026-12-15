@@ -3,9 +3,19 @@ dotenv.config({ path: '.env.local' });
 
 import { initializeFirebase } from '../../lib/services/firebaseService.js';
 import { generateHoroscopeForSign } from '../../lib/services/geminiService.js';
+import { oggiItalia, dataEstesaItalia } from '../../lib/date.js';
 
 // Rimosso config runtime per compatibilità con Vercel Dev locale
 // export const config = { runtime: 'nodejs18.x' };
+
+const SIGN_MAP = {
+    'aries': 'Ariete', 'taurus': 'Toro', 'gemini': 'Gemelli', 'cancer': 'Cancro',
+    'leo': 'Leone', 'virgo': 'Vergine', 'libra': 'Bilancia', 'scorpio': 'Scorpione',
+    'sagittarius': 'Sagittario', 'capricorn': 'Capricorno', 'aquarius': 'Acquario', 'pisces': 'Pesci'
+};
+// Indice vero del segno (0-11): serve al fallback per non dare
+// lo stesso template a tutti i segni.
+const SIGN_INDEX = Object.keys(SIGN_MAP).reduce((acc, id, i) => ({ ...acc, [id]: i }), {});
 
 export default async function handler(req, res) {
     const { date, sign } = req.query; // date può essere 'today' o YYYY-MM-DD. sign è l'ID del segno.
@@ -17,8 +27,9 @@ export default async function handler(req, res) {
     try {
         console.log(`📡 API Request: date=${date}, sign=${sign}`);
 
-        const now = new Date();
-        const todayStr = now.toISOString().split('T')[0];
+        // Data italiana, non UTC: dopo mezzanotte in Italia è già oggi,
+        // anche se in UTC è ancora ieri.
+        const todayStr = oggiItalia();
         const targetDate = (date === 'today' || !date) ? todayStr : date;
 
         console.log(`📅 Target Date: ${targetDate}`);
@@ -36,13 +47,15 @@ export default async function handler(req, res) {
         // 3. Se è per oggi e manca il segno specifico o è un fallback (testo corto)
         if (targetDate === todayStr && sign) {
             const existingData = data && data.signs && data.signs[sign];
-            // Rigenera se: 
+            // Rigenera se:
             // 1. Manca il dato
             // 2. È esplicitamente marcato come fallback
-            // 3. Il testo è troppo corto (< 500 caratteri totali tra le sezioni o < 200 in 'love')
+            // 3. Il testo è troppo corto per i nuovi testi leggibili
+            //    (soglia abbassata da 350 a 180 caratteri in 'love',
+            //    altrimenti i testi nuovi rigenererebbero a ogni richiesta)
             const isFallback = existingData && (
                 existingData.type !== 'premium' ||
-                (existingData.love && existingData.love.length < 350) ||
+                (existingData.love && existingData.love.length < 180) ||
                 !existingData.tip
             );
             const forceRegen = req.query.force === 'true';
@@ -50,23 +63,18 @@ export default async function handler(req, res) {
             if (!existingData || isFallback || forceRegen) {
                 console.log(`✨ On-demand generation needed for ${sign} (Reason: ${!existingData ? 'No Data' : 'Not Premium/Short'}, Force: ${forceRegen})`);
 
-                const signMap = {
-                    'aries': 'Ariete', 'taurus': 'Toro', 'gemini': 'Gemelli', 'cancer': 'Cancro',
-                    'leo': 'Leone', 'virgo': 'Vergine', 'libra': 'Bilancia', 'scorpio': 'Scorpione',
-                    'sagittarius': 'Sagittario', 'capricorn': 'Capricorno', 'aquarius': 'Acquario', 'pisces': 'Pesci'
-                };
-                const signName = signMap[sign];
+                const signName = SIGN_MAP[sign];
 
                 if (signName) {
                     console.log(`🔮 Generating Premium Horoscope for ${signName}...`);
 
                     const planetaryData = {
                         date: targetDate,
-                        fullDate: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+                        fullDate: dataEstesaItalia(targetDate)
                     };
 
-                    // Generate new horoscope
-                    const newHoroscope = await generateHoroscopeForSign(signName, 0, planetaryData);
+                    // Generate new horoscope (indice vero del segno, non sempre 0)
+                    const newHoroscope = await generateHoroscopeForSign(signName, SIGN_INDEX[sign], planetaryData);
 
                     console.log(`✅ Generation completed. Rating: ${newHoroscope.rating}`);
 
@@ -116,9 +124,16 @@ export default async function handler(req, res) {
             return res.status(404).json({ error: 'No horoscopes available' });
         }
 
+        // Data reale del contenuto e segnalazione onesta se è un giorno vecchio:
+        // il client non deve fingere che un testo di ieri sia di oggi.
+        const contentDate = data.date || targetDate;
+        const isStale = contentDate !== todayStr;
+
         const responsePayload = {
             success: true,
             data: data, // Restituisce l'intero oggetto oroscopo data
+            date: contentDate,
+            isStale,
             requestedSign: sign,
             isPremium: true
         };
@@ -128,7 +143,9 @@ export default async function handler(req, res) {
             return res.status(200).json({
                 success: true,
                 sign: sign,
-                ...data.signs[sign]
+                ...data.signs[sign],
+                date: contentDate,
+                isStale
             });
         }
 

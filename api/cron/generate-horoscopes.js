@@ -1,12 +1,19 @@
 /**
  * Vercel Cron Job API Route
- * Generates daily horoscopes at 07:00 AM
+ * Genera gli oroscopi del giorno poco dopo la mezzanotte italiana.
  * Path: /api/cron/generate-horoscopes
+ *
+ * Vercel Cron chiama l'endpoint con GET (non POST) e l'orario in
+ * vercel.json è UTC: "5 22,23 * * *" significa 00:05 in Italia sia
+ * d'estate (22:05 UTC) sia d'inverno (23:05 UTC). La guardia su
+ * oraItalia() fa partire la generazione solo alla chiamata giusta.
+ * Per una prova manuale fuori orario: ?force=true (con CRON_SECRET).
  */
 
 import { getPlanetaryTransits, getBasicInterpretation } from '../../lib/services/astrologyService.js';
 import { generateAllHoroscopes } from '../../lib/services/geminiService.js';
-import { saveHoroscopes } from '../../lib/services/firebaseService.js';
+import { initializeFirebase, saveHoroscopes } from '../../lib/services/firebaseService.js';
+import { oggiItalia, oraItalia, dataEstesaItalia } from '../../lib/date.js';
 
 export const config = {
     runtime: 'nodejs',
@@ -14,35 +21,63 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-    // Verify this is a cron job request (security check)
-    const authHeader = req.headers.authorization;
-
-    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-        console.error('❌ Unauthorized cron job attempt');
-        return res.status(401).json({ error: 'Unauthorized' });
-    }
-
-    // Only allow POST requests
-    if (req.method !== 'POST') {
+    // Vercel Cron usa GET; POST resta accettato per le prove manuali.
+    if (req.method !== 'GET' && req.method !== 'POST') {
         return res.status(405).json({ error: 'Method not allowed' });
     }
 
+    // Verify this is a cron job request (security check)
+    if (process.env.CRON_SECRET) {
+        const authHeader = req.headers.authorization;
+        if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+            console.error('❌ Unauthorized cron job attempt');
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+    }
+
+    const force = req.query?.force === 'true';
+
+    // Guardia ora legale: delle due chiamate UTC giornaliere deve
+    // partire solo quella in cui a Roma è l'ora 0 (00:05).
+    if (!force && oraItalia() !== 0) {
+        console.log('⏭️ Cron chiamato fuori dalla mezzanotte italiana, salto.');
+        return res.status(200).json({ success: true, skipped: true, reason: 'not-midnight-italy' });
+    }
+
     try {
-        console.log('🚀 Starting daily horoscope generation...');
+        const date = oggiItalia();
+        console.log(`🚀 Starting daily horoscope generation for ${date}...`);
         const startTime = Date.now();
 
-        // Step 1: Fetch planetary transits
+        // Idempotenza: se il documento di oggi è già completo, non rigenerare.
+        if (!force) {
+            const db = initializeFirebase();
+            const existing = await db.collection('horoscopes').doc(date).get();
+            const signs = existing.exists ? existing.data()?.signs : null;
+            const complete = signs
+                && Object.keys(signs).length >= 12
+                && Object.values(signs).every((s) => s && s.type === 'premium' && s.love);
+            if (complete) {
+                console.log(`✅ Oroscopi del ${date} già completi, nessuna rigenerazione.`);
+                return res.status(200).json({ success: true, skipped: true, reason: 'already-generated', date });
+            }
+        }
+
+        // Step 1: Fetch planetary transits (contesto data italiana)
         console.log('📡 Step 1: Fetching planetary transits...');
-        const planetaryData = await getPlanetaryTransits();
+        const planetaryData = {
+            ...(await getPlanetaryTransits()),
+            date,
+            fullDate: dataEstesaItalia(date)
+        };
         const interpretation = getBasicInterpretation(planetaryData);
 
         // Step 2: Generate horoscopes with Gemini AI
         console.log('🤖 Step 2: Generating horoscopes with AI...');
         const horoscopes = await generateAllHoroscopes(planetaryData, interpretation);
 
-        // Step 3: Save to Firebase
+        // Step 3: Save to Firebase con la data italiana
         console.log('💾 Step 3: Saving to Firebase...');
-        const date = new Date().toISOString().split('T')[0];
         await saveHoroscopes(date, horoscopes);
 
         const duration = ((Date.now() - startTime) / 1000).toFixed(2);
