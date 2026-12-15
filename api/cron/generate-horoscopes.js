@@ -1,19 +1,19 @@
 /**
  * Vercel Cron Job API Route
- * Genera gli oroscopi del giorno poco dopo la mezzanotte italiana.
+ * Genera gli oroscopi del giorno dopo la mezzanotte italiana.
  * Path: /api/cron/generate-horoscopes
  *
- * Vercel Cron chiama l'endpoint con GET (non POST) e l'orario in
- * vercel.json è UTC: "5 22,23 * * *" significa 00:05 in Italia sia
- * d'estate (22:05 UTC) sia d'inverno (23:05 UTC). La guardia su
- * oraItalia() fa partire la generazione solo alla chiamata giusta.
- * Per una prova manuale fuori orario: ?force=true (con CRON_SECRET).
+ * Vercel Cron chiama l'endpoint con GET (non POST). Su Vercel Hobby il
+ * cron può girare al massimo una volta al giorno: "0 23 * * *" UTC
+ * scatta nella fascia 00:00-00:59 italiane d'inverno (UTC+1) e
+ * 01:00-01:59 d'estate (UTC+2), sempre già nel giorno nuovo.
+ * Per una prova manuale: ?force=true (con CRON_SECRET).
  */
 
 import { getPlanetaryTransits, getBasicInterpretation } from '../../lib/services/astrologyService.js';
 import { generateAllHoroscopes } from '../../lib/services/geminiService.js';
 import { initializeFirebase, saveHoroscopes } from '../../lib/services/firebaseService.js';
-import { oggiItalia, oraItalia, dataEstesaItalia } from '../../lib/date.js';
+import { oggiItalia, dataEstesaItalia } from '../../lib/date.js';
 
 export const config = {
     runtime: 'nodejs',
@@ -36,13 +36,6 @@ export default async function handler(req, res) {
     }
 
     const force = req.query?.force === 'true';
-
-    // Guardia ora legale: delle due chiamate UTC giornaliere deve
-    // partire solo quella in cui a Roma è l'ora 0 (00:05).
-    if (!force && oraItalia() !== 0) {
-        console.log('⏭️ Cron chiamato fuori dalla mezzanotte italiana, salto.');
-        return res.status(200).json({ success: true, skipped: true, reason: 'not-midnight-italy' });
-    }
 
     try {
         const date = oggiItalia();

@@ -1,16 +1,30 @@
+const ITALY_TIMEZONE = 'Europe/Rome';
+
+const getTodayItaly = (date = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', {
+    timeZone: ITALY_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(date);
+
+const formattaDataItalia = (isoDate) => {
+  const base = isoDate ? new Date(`${isoDate}T12:00:00Z`) : new Date();
+  return base.toLocaleDateString('it-IT', {
+    timeZone: ITALY_TIMEZONE,
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+};
+
 // Servizio Client-side per recuperare l'oroscopo dal nostro database attraverso le API Vercel
 export const getOroscopoDelGiorno = async (sign) => {
-  const now = new Date();
-  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const todayItaly = getTodayItaly();
 
   // Cache v2: la v1 poteva contenere il testo di ieri etichettato con
   // la data di oggi (bug data UTC lato server), quindi va ignorata.
-  const cacheKey = `horoscope_cache_premium_v2_${sign.id}_${todayLocal}`;
-
-  const formattaData = (isoDate) => {
-    if (!isoDate) return now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-    return new Date(`${isoDate}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
-  };
+  const cacheKey = `horoscope_cache_premium_v2_${sign.id}_${todayItaly}`;
 
   try {
     const cachedData = localStorage.getItem(cacheKey);
@@ -18,7 +32,7 @@ export const getOroscopoDelGiorno = async (sign) => {
       const parsed = JSON.parse(cachedData);
       // In cache v2 salviamo solo contenuti di oggi, ma ricontrolliamo:
       // se la data del contenuto non è oggi, la cache non vale.
-      if (parsed.apiDate === todayLocal) {
+      if (parsed.apiDate === todayItaly) {
         return parsed;
       }
       localStorage.removeItem(cacheKey);
@@ -39,17 +53,17 @@ export const getOroscopoDelGiorno = async (sign) => {
       // La data mostrata è quella reale del contenuto (data.date dell'API),
       // mai sovrascritta con oggi: un testo di ieri deve sembrare di ieri.
       const apiDate = data.date || null;
-      const isStale = data.isStale === true || (apiDate !== null && apiDate !== todayLocal);
+      const isStale = data.isStale === true || (apiDate !== null && apiDate !== todayItaly);
       const result = {
         ...data,
         apiDate,
         isStale,
-        date: formattaData(apiDate)
+        date: formattaDataItalia(apiDate)
       };
 
       // Salviamo in cache solo se il contenuto è davvero di oggi:
       // altrimenti al prossimo accesso riproviamo a prendere quello nuovo.
-      if (apiDate === todayLocal && !isStale) {
+      if (apiDate === todayItaly && !isStale) {
         localStorage.setItem(cacheKey, JSON.stringify(result));
       }
       return result;
@@ -62,7 +76,7 @@ export const getOroscopoDelGiorno = async (sign) => {
 
     // Fallback di emergenza
     return {
-      date: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
+      date: formattaDataItalia(),
       apiDate: null,
       isStale: true,
       love: "Al momento non è possibile caricare i dettagli astrali. Riprova più tardi.",
