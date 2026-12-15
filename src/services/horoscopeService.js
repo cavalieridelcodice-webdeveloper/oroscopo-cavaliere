@@ -1,14 +1,19 @@
 // Servizio Client-side per recuperare l'oroscopo dal nostro database attraverso le API Vercel
 export const getOroscopoDelGiorno = async (sign) => {
   const now = new Date();
-  const todayLocal = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  // "Oggi" è sempre il giorno italiano, anche se il dispositivo è in
+  // un altro fuso orario: cache e isStale devono restare allineati
+  // alla mezzanotte di Roma, come il server.
+  const todayLocal = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(now);
 
   // Cache v2: la v1 poteva contenere il testo di ieri etichettato con
   // la data di oggi (bug data UTC lato server), quindi va ignorata.
   const cacheKey = `horoscope_cache_premium_v2_${sign.id}_${todayLocal}`;
 
   const formattaData = (isoDate) => {
-    if (!isoDate) return now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+    if (!isoDate) return now.toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' });
     return new Date(`${isoDate}T12:00:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
   };
 
@@ -62,7 +67,7 @@ export const getOroscopoDelGiorno = async (sign) => {
 
     // Fallback di emergenza
     return {
-      date: now.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }),
+      date: now.toLocaleDateString('it-IT', { timeZone: 'Europe/Rome', day: 'numeric', month: 'long', year: 'numeric' }),
       apiDate: null,
       isStale: true,
       love: "Al momento non è possibile caricare i dettagli astrali. Riprova più tardi.",

@@ -70,9 +70,14 @@ const Hero = () => {
     { id: 'pesci', img: pesciImg }
   ];
 
-  // Logica per cambiare frase ogni giorno in base alla data
-  const today = new Date();
-  const dayOfYear = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / (1000 * 60 * 60 * 24));
+  // Logica per cambiare frase ogni giorno in base alla data italiana
+  // (Europe/Rome), così la frase cambia a mezzanotte di Roma anche
+  // per chi visita il sito da un altro fuso orario.
+  const oggiRoma = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+  const [anno, mese, giorno] = oggiRoma.split('-').map(Number);
+  const dayOfYear = Math.floor((Date.UTC(anno, mese - 1, giorno) - Date.UTC(anno, 0, 0)) / (1000 * 60 * 60 * 24));
   const dailyQuote = dailyQuotes[dayOfYear % dailyQuotes.length];
 
   return (

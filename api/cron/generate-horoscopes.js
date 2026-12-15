@@ -4,9 +4,11 @@
  * Path: /api/cron/generate-horoscopes
  *
  * Vercel Cron chiama l'endpoint con GET (non POST) e l'orario in
- * vercel.json è UTC: "5 22,23 * * *" significa 00:05 in Italia sia
- * d'estate (22:05 UTC) sia d'inverno (23:05 UTC). La guardia su
- * oraItalia() fa partire la generazione solo alla chiamata giusta.
+ * vercel.json è UTC. Piano Hobby (gratuito): una sola esecuzione al
+ * giorno, "5 23 * * *" = 00:05 in Italia d'inverno e 01:05 d'estate.
+ * In estate, tra mezzanotte e l'una, gli oroscopi nascono al primo
+ * click di un visitatore (generazione on-demand dell'API) e il cron
+ * delle 01:05 trova il documento già completo (idempotenza).
  * Per una prova manuale fuori orario: ?force=true (con CRON_SECRET).
  */
 
@@ -37,9 +39,11 @@ export default async function handler(req, res) {
 
     const force = req.query?.force === 'true';
 
-    // Guardia ora legale: delle due chiamate UTC giornaliere deve
-    // partire solo quella in cui a Roma è l'ora 0 (00:05).
-    if (!force && oraItalia() !== 0) {
+    // Guardia oraria Hobby: l'unica chiamata UTC delle 23:05 cade a
+    // Roma alle 00:05 d'inverno e alle 01:05 d'estate, quindi sono
+    // valide entrambe le ore. Fuori da questa fascia (chiamate manuali
+    // o accidentali) si salta, salvo ?force=true.
+    if (!force && oraItalia() !== 0 && oraItalia() !== 1) {
         console.log('⏭️ Cron chiamato fuori dalla mezzanotte italiana, salto.');
         return res.status(200).json({ success: true, skipped: true, reason: 'not-midnight-italy' });
     }

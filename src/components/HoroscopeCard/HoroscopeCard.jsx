@@ -71,11 +71,11 @@ const HoroscopeCard = ({ sign, data, onClose }) => {
             Da evitare: {data.avoid}
           </div>
         )}
-        {data.luckyNumber && (
+        {(data.luckyNumber || data.color || data.luckyTime) && (
           <div className="lucky-number">
-            Numero fortunato: {data.luckyNumber}
-            {data.color && <> · Colore del giorno: {data.color}</>}
-            {data.luckyTime && <> · Ora fortunata: {data.luckyTime}</>}
+            {data.luckyNumber && <>Numero fortunato: {data.luckyNumber}</>}
+            {data.color && <>{data.luckyNumber ? ' · ' : ''}Colore del giorno: {data.color}</>}
+            {data.luckyTime && <>{(data.luckyNumber || data.color) ? ' · ' : ''}Ora fortunata: {data.luckyTime}</>}
           </div>
         )}
       </div>
