@@ -70,6 +70,24 @@ const Hero = () => {
     { id: 'pesci', img: pesciImg }
   ];
 
+  const mobileZodiacGlyphs = [
+    '♈\uFE0E', '♉\uFE0E', '♊\uFE0E', '♋\uFE0E', '♌\uFE0E', '♍\uFE0E',
+    '♎\uFE0E', '♏\uFE0E', '♐\uFE0E', '♑\uFE0E', '♒\uFE0E', '♓\uFE0E'
+  ];
+
+  const mobileStardust = [
+    { left: '12%', size: '3px', delay: '0s', duration: '9s', tone: 'gold' },
+    { left: '24%', size: '2px', delay: '2.2s', duration: '11s', tone: 'white' },
+    { left: '36%', size: '3.5px', delay: '4.5s', duration: '10s', tone: 'gold' },
+    { left: '48%', size: '2px', delay: '1.1s', duration: '8.5s', tone: 'indigo' },
+    { left: '61%', size: '3px', delay: '3.4s', duration: '12s', tone: 'gold' },
+    { left: '73%', size: '2.5px', delay: '5.8s', duration: '9.5s', tone: 'white' },
+    { left: '84%', size: '3px', delay: '0.7s', duration: '10.5s', tone: 'gold' },
+    { left: '18%', size: '2px', delay: '6.2s', duration: '11.5s', tone: 'indigo' },
+    { left: '54%', size: '2.5px', delay: '7.1s', duration: '9.2s', tone: 'white' },
+    { left: '90%', size: '2px', delay: '3.9s', duration: '10.8s', tone: 'gold' },
+  ];
+
   // Logica per cambiare frase ogni giorno in base alla data italiana
   // (Europe/Rome), così la frase cambia a mezzanotte di Roma anche
   // per chi visita il sito da un altro fuso orario.
@@ -98,7 +116,39 @@ const Hero = () => {
       {/* Overlay per scurire leggermente l'immagine e far leggere il testo */}
       <div className="hero-overlay"></div>
 
-      {/* Mobile Special Effects: Stars & Shooting Star */}
+      {/* Mobile Special Effects: Astrolabio, Aura, Polvere di Stelle e Stelle Cadenti */}
+      <div className="mobile-cosmos" aria-hidden="true">
+        <div className="mobile-aura"></div>
+        <div className="mobile-astrolabe">
+          <div className="astrolabe-ring-outer">
+            {mobileZodiacGlyphs.map((glyph, index) => (
+              <span
+                key={index}
+                className="astrolabe-glyph"
+                style={{ '--i': index }}
+              >
+                {glyph}
+              </span>
+            ))}
+          </div>
+          <div className="astrolabe-ring-inner"></div>
+        </div>
+        <div className="mobile-dust">
+          {mobileStardust.map((speck, index) => (
+            <span
+              key={index}
+              className={`dust-speck dust-speck--${speck.tone}`}
+              style={{
+                '--left': speck.left,
+                '--size': speck.size,
+                '--delay': speck.delay,
+                '--duration': speck.duration,
+              }}
+            />
+          ))}
+        </div>
+      </div>
+
       <div className="mobile-stars">
         <div className="star star-1"></div>
         <div className="star star-2"></div>

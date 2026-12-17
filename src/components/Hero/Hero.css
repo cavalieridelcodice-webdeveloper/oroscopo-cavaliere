@@ -277,11 +277,169 @@
   }
 }
 
+.mobile-cosmos {
+  display: none;
+}
+
 @media (max-width: 1024px) {
 
   /* Nascondo l'animazione orbitale su tablet e mobile perché occuperebbe troppo spazio */
   .zodiac-orbit-container {
     display: none;
+  }
+
+  /* Astrolabio zodiacale + aura cosmica + polvere di stelle per mobile/tablet */
+  .mobile-cosmos {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .mobile-aura {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(88vw, 380px);
+    height: min(88vw, 380px);
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      rgba(251, 191, 36, 0.18) 0%,
+      rgba(56, 189, 248, 0.14) 42%,
+      rgba(129, 140, 248, 0.06) 66%,
+      transparent 78%
+    );
+    filter: blur(14px);
+    opacity: 0.75;
+  }
+
+  .mobile-astrolabe {
+    --astrolabe-size: min(84vw, 340px);
+    --astrolabe-r: calc(var(--astrolabe-size) / 2);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--astrolabe-size);
+    height: var(--astrolabe-size);
+    transform: translate(-50%, -50%);
+  }
+
+  .astrolabe-ring-outer {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(251, 191, 36, 0.32);
+    box-shadow:
+      0 0 24px rgba(251, 191, 36, 0.12),
+      inset 0 0 24px rgba(56, 189, 248, 0.08);
+  }
+
+  .astrolabe-ring-inner {
+    position: absolute;
+    inset: 14%;
+    border-radius: 50%;
+    border: 1px dashed rgba(56, 189, 248, 0.35);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.12);
+  }
+
+  .astrolabe-glyph {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    margin-top: -12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.92rem;
+    color: rgba(253, 230, 138, 0.82);
+    text-shadow: 0 0 10px rgba(251, 191, 36, 0.55);
+    transform:
+      rotate(calc(var(--i) * 30deg))
+      translateY(calc(var(--astrolabe-r) * -1))
+      rotate(calc(var(--i) * -30deg));
+  }
+
+  .mobile-dust {
+    position: absolute;
+    inset: 0;
+  }
+
+  .dust-speck {
+    position: absolute;
+    left: var(--left, 50%);
+    bottom: -10px;
+    width: var(--size, 3px);
+    height: var(--size, 3px);
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  .dust-speck--gold {
+    background: #fde68a;
+    box-shadow: 0 0 8px 1px rgba(251, 191, 36, 0.8);
+  }
+
+  .dust-speck--white {
+    background: #ffffff;
+    box-shadow: 0 0 8px 1px rgba(255, 255, 255, 0.75);
+  }
+
+  .dust-speck--indigo {
+    background: #a5b4fc;
+    box-shadow: 0 0 8px 1px rgba(129, 140, 248, 0.8);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mobile-aura {
+      animation: mobileAuraPulse 6s ease-in-out infinite alternate;
+    }
+
+    .astrolabe-ring-outer {
+      animation: orbit-spin 85s linear infinite;
+    }
+
+    .astrolabe-ring-inner {
+      animation: orbit-spin-reverse 55s linear infinite;
+    }
+
+    .dust-speck {
+      animation: stardustRise var(--duration, 10s) linear var(--delay, 0s) infinite;
+    }
+  }
+}
+
+@keyframes mobileAuraPulse {
+  from {
+    opacity: 0.48;
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  to {
+    opacity: 0.92;
+    transform: translate(-50%, -50%) scale(1.08);
+  }
+}
+
+@keyframes stardustRise {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(0.6);
+  }
+  15% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-92vh) scale(1.1);
   }
 }
 
