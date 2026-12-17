@@ -134,6 +134,17 @@ function MainApp() {
       <footer className="app-footer">
         <p className="footer-notice">Le previsioni astrali si rinnovano quotidianamente con il sorgere di ogni nuovo giorno, a partire dalla mezzanotte.</p>
         <p>© 2026 L'Oroscopo del Cavaliere. Le stelle ti guidano.</p>
+        <p className="footer-credit">
+          Realizzato da{' '}
+          <a
+            href="https://www.cavalieridelcodice.it"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-site-link"
+          >
+            Cavalieri del Codice — www.cavalieridelcodice.it
+          </a>
+        </p>
         <div className="footer-links">
           <Link to="/privacy" className="footer-link">Privacy Policy</Link>
           <span className="separator">|</span>
