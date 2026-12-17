@@ -51,11 +51,10 @@ export default async function handler(req, res) {
             // 1. Manca il dato
             // 2. È esplicitamente marcato come fallback
             // 3. Il testo è troppo corto per i nuovi testi leggibili
-            //    (soglia abbassata da 350 a 180 caratteri in 'love',
-            //    altrimenti i testi nuovi rigenererebbero a ogni richiesta)
+            //    (soglia a 60 caratteri in 'love' per non rigenerare testi brevi validi)
             const isFallback = existingData && (
                 existingData.type !== 'premium' ||
-                (existingData.love && existingData.love.length < 180) ||
+                (existingData.love && existingData.love.length < 60) ||
                 !existingData.tip
             );
             const forceRegen = req.query.force === 'true';
