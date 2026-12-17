@@ -16,14 +16,23 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Attivazione: elimina tutte le vecchie cache (es. v1) e prende il controllo immediato
+// Attivazione: elimina tutte le vecchie cache (es. v1), prende il controllo
+// e ricarica eventuali schede bloccate sulla vecchia versione.
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => {
+        const oldKeys = keys.filter((key) => key !== CACHE_NAME);
+        return Promise.all(oldKeys.map((key) => caches.delete(key)))
+          .then(() => oldKeys.length > 0);
+      })
+      .then(async (hadOldCache) => {
+        await self.clients.claim();
+        if (hadOldCache) {
+          const clients = await self.clients.matchAll({ type: 'window' });
+          await Promise.all(clients.map((client) => client.navigate(client.url)));
+        }
+      })
   );
 });
 
